@@ -1,0 +1,101 @@
+#!/usr/bin/env perl
+
+use 5.036;
+use warnings;
+use autodie qw(open close);
+use File::Basename qw(basename dirname);
+use File::Path qw(make_path remove_tree);
+use File::Spec;
+
+=head1 NAME
+
+check-dist - check the DOS package make dist makes
+
+=head1 SYNOPSIS
+
+  tests/check-dist tcl16-VERSION-dos.zip TCL.EXE VERSION LIBC16_DIR LIBK16_DIR
+
+=head1 DESCRIPTION
+
+Checks, on the host, the package F<scripts/dist> makes: that it holds
+exactly F<TCL16/TCL.EXE>, F<TCL16/LICENSE.TXT> and F<TCL16/README.TXT>,
+under 8.3 names, in one top-level directory; that its F<TCL.EXE> is the
+same bytes as TCL.EXE, the one tested; that its text files have CR LF
+line ends; that F<LICENSE.TXT> is the release's F<LICENSE.TXT> beside
+the zip and has all four notices, Tcl16's, Tiny Tcl's, libc16's and
+libkitchen16's (their F<LICENSE> in LIBC16_DIR and LIBK16_DIR), in
+full; that F<README.TXT> names VERSION; and that the
+F<.sha256> beside the zip is its SHA-256. make test-dist runs it,
+then installs the package under DOS (tests/run-dos -p).
+
+Exits 0 if every check passes.
+
+=cut
+
+my ($zip, $exe, $version, $libc16, $libk16) = @ARGV;
+die "usage: $0 tcl16-VERSION-dos.zip TCL.EXE VERSION LIBC16_DIR LIBK16_DIR\n"
+    unless defined $libk16;
+-f $_ or die "$_ not found\n" for $zip, $exe;
+my $root = File::Spec->catdir(dirname(__FILE__), '..');
+my $work = File::Spec->rel2abs($ENV{WORK} // 'build/check-dist');
+remove_tree($work);
+make_path($work);
+
+my ($pass, $fail) = (0, 0);
+sub check ($name, $ok, @why) {
+    if ($ok) { $pass++; say "ok    $name"; return }
+    $fail++;
+    say "FAIL  $name";
+    say "  $_" for @why;
+}
+sub slurp ($f) { open my $h, '<:raw', $f; local $/; my $s = <$h>; close $h; $s }
+
+my @names = sort grep { length } split /\n/, `unzip -Z1 "$zip"`;
+die "unzip -Z1 $zip failed\n" if $?;
+my @want = qw(TCL16/LICENSE.TXT TCL16/README.TXT TCL16/TCL.EXE);
+check('files', "@names" eq "@want", "got:  @names", "want: @want");
+check('8.3', !grep({ !m{^[A-Z0-9_]{1,8}(?:\.[A-Z0-9_]{1,3})?(?:/|\z)} }
+    map { split m{(?<=/)} } @names), "@names");
+
+system('unzip', '-q', $zip, '-d', $work) == 0 or die "unzip $zip failed\n";
+my $pkg = "$work/TCL16";
+check('tcl.exe', -f "$pkg/TCL.EXE" && slurp("$pkg/TCL.EXE") eq slurp($exe),
+    "TCL16/TCL.EXE is not $exe");
+
+for my $t (qw(LICENSE.TXT README.TXT)) {
+    my $s = -f "$pkg/$t" ? slurp("$pkg/$t") : '';
+    check("crlf $t", length $s && $s !~ /(?<!\r)\n/ && $s !~ /\r(?!\n)/,
+        'not DOS text: a line without CR LF');
+}
+
+my $license = -f "$pkg/LICENSE.TXT" ? slurp("$pkg/LICENSE.TXT") : '';
+my $beside = File::Spec->catfile(dirname($zip), 'LICENSE.TXT');
+check('license asset', -f $beside && slurp($beside) eq $license,
+    "TCL16/LICENSE.TXT is not $beside");
+my $plain = $license =~ s/\r\n/\n/gr;
+my %notice = (
+    Tcl16          => "$root/LICENSE",
+    'Tiny Tcl'     => "$root/vendor/LICENSE.tinytcl",
+    libc16         => "$libc16/LICENSE",
+    libkitchen16   => "$libk16/LICENSE",
+);
+for my $n (sort keys %notice) {
+    my $f = $notice{$n};
+    my $text = -f $f ? slurp($f) =~ s/\r//gr : undef;
+    check("notice $n", defined $text && index($plain, $text) >= 0,
+        defined $text ? "LICENSE.TXT lacks $f in full" : "$f not found");
+}
+
+my $readme = -f "$pkg/README.TXT" ? slurp("$pkg/README.TXT") : '';
+check('readme', $readme =~ /\ATcl16 \Q$version\E\r\n/,
+    "README.TXT doesn't start with Tcl16 $version");
+
+my $sumfile = "$zip.sha256";
+my $sum = -f $sumfile ? slurp($sumfile) : '';
+my $real = `sha256sum "$zip"` =~ s/\s.*//sr;
+check('sha256', $sum eq "$real  " . basename($zip) . "\n",
+    "$sumfile: $sum", "want: $real  " . basename($zip));
+
+say "check-dist: $pass passed, $fail failed";
+remove_tree($work) unless $fail || $ENV{KEEP};
+exit($fail ? 1 : 0);
