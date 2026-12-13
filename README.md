@@ -6,7 +6,7 @@ with Open Watcom on Linux, for GR-DOS and other DOS kernels. It is not
 compatible with Tcl 7 or Tcl 8. The plan is in
 [`docs/DESIGN.md`](docs/DESIGN.md).
 
-**Status: release 0.02.** Download `tcl16-<VERSION>-dos.zip`, or
+**Status: release 0.03.** Download `tcl16-<VERSION>-dos.zip`, or
 `tcl.exe` on its own, from the
 [releases](https://github.com/gr-dos/tcl16/releases) (see
 [Installing](#installing)).
