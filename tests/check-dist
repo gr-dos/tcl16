@@ -18,13 +18,15 @@ check-dist - check the DOS package make dist makes
 =head1 DESCRIPTION
 
 Checks, on the host, the package F<scripts/dist> makes: that it holds
-exactly F<TCL16/TCL.EXE>, F<TCL16/LICENSE.TXT> and F<TCL16/README.TXT>,
+exactly F<TCL16/TCL.EXE>, F<TCL16/LICENSE.TXT>, F<TCL16/TCL16.LIC> and
+F<TCL16/README.TXT>,
 under 8.3 names, in one top-level directory; that its F<TCL.EXE> is the
 same bytes as TCL.EXE, the one tested; that its text files have CR LF
 line ends; that F<LICENSE.TXT> is the release's F<LICENSE.TXT> beside
 the zip and has all four notices, Tcl16's, Tiny Tcl's, libc16's and
 libkitchen16's (their F<LICENSE> in LIBC16_DIR and LIBK16_DIR), in
-full; that F<README.TXT> names VERSION; and that the
+full; that F<TCL16.LIC> is Tcl16's F<LICENSE> alone, but for its line
+ends; that F<README.TXT> names VERSION; and that the
 F<.sha256> beside the zip is its SHA-256. make test-dist runs it,
 then installs the package under DOS (tests/run-dos -p).
 
@@ -52,7 +54,7 @@ sub slurp ($f) { open my $h, '<:raw', $f; local $/; my $s = <$h>; close $h; $s }
 
 my @names = sort grep { length } split /\n/, `unzip -Z1 "$zip"`;
 die "unzip -Z1 $zip failed\n" if $?;
-my @want = qw(TCL16/LICENSE.TXT TCL16/README.TXT TCL16/TCL.EXE);
+my @want = qw(TCL16/LICENSE.TXT TCL16/README.TXT TCL16/TCL.EXE TCL16/TCL16.LIC);
 check('files', "@names" eq "@want", "got:  @names", "want: @want");
 check('8.3', !grep({ !m{^[A-Z0-9_]{1,8}(?:\.[A-Z0-9_]{1,3})?(?:/|\z)} }
     map { split m{(?<=/)} } @names), "@names");
@@ -62,7 +64,7 @@ my $pkg = "$work/TCL16";
 check('tcl.exe', -f "$pkg/TCL.EXE" && slurp("$pkg/TCL.EXE") eq slurp($exe),
     "TCL16/TCL.EXE is not $exe");
 
-for my $t (qw(LICENSE.TXT README.TXT)) {
+for my $t (qw(LICENSE.TXT TCL16.LIC README.TXT)) {
     my $s = -f "$pkg/$t" ? slurp("$pkg/$t") : '';
     check("crlf $t", length $s && $s !~ /(?<!\r)\n/ && $s !~ /\r(?!\n)/,
         'not DOS text: a line without CR LF');
@@ -85,6 +87,10 @@ for my $n (sort keys %notice) {
     check("notice $n", defined $text && index($plain, $text) >= 0,
         defined $text ? "LICENSE.TXT lacks $f in full" : "$f not found");
 }
+
+my $lic = -f "$pkg/TCL16.LIC" ? slurp("$pkg/TCL16.LIC") : '';
+check('tcl16.lic', ($lic =~ s/\r//gr) eq (slurp("$root/LICENSE") =~ s/\r//gr),
+    "TCL16.LIC is not $root/LICENSE");
 
 my $readme = -f "$pkg/README.TXT" ? slurp("$pkg/README.TXT") : '';
 check('readme', $readme =~ /\ATcl16 \Q$version\E\r\n/,

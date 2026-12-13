@@ -6,7 +6,7 @@ with Open Watcom on Linux, for GR-DOS and other DOS kernels. It is not
 compatible with Tcl 7 or Tcl 8. The plan is in
 [`docs/DESIGN.md`](docs/DESIGN.md).
 
-**Status: release 0.02.** Download `tcl16-<VERSION>-dos.zip`, or
+**Status: release 0.03.** Download `tcl16-<VERSION>-dos.zip`, or
 `tcl.exe` on its own, from the
 [releases](https://github.com/gr-dos/tcl16/releases) (see
 [Installing](#installing)).
@@ -54,6 +54,7 @@ directory, `TCL16`, with 8.3 names and DOS (CR LF) text.
 TCL16\
     TCL.EXE       the interpreter
     LICENSE.TXT   its license notices: Tcl16's, Tiny Tcl's, libc16's and libkitchen16's
+    TCL16.LIC     Tcl16's LICENSE alone, in DOS text, the repository license gr-dos's dist16 checks
     README.TXT    how to install and run it (dist/README.TXT)
 ```
 
@@ -68,6 +69,7 @@ C:\LANG\
     TCL16\
         TCL.EXE
         LICENSE.TXT
+        TCL16.LIC
         README.TXT
 ```
 
@@ -84,6 +86,7 @@ and `LICENSE.TXT` on their own, for other DOS systems.
 
 `make test-dist` checks the package on the host (`tests/check-dist`:
 its files, that its `TCL.EXE` is the one tested, the notices in full,
+`TCL16.LIC` the same as `LICENSE`,
 the DOS text and the `.sha256`), then unzips it into `C:\LANG` under
 DOSBox-X's 8086 and runs `C:\LANG\TCL16\TCL.EXE /?`, `-e "puts [pwd]"` and
 a script from `C:\`, with nothing on PATH or in the environment

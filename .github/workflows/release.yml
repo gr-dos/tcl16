@@ -70,7 +70,7 @@ jobs:
           {
             echo "Tcl 6.7 (Tiny Tcl 6.8.1) for 16-bit DOS: an 8086 or better."
             echo
-            echo "- \`tcl16-$VERSION-dos.zip\`: the DOS package, one directory, \`TCL16\`, with \`TCL.EXE\`, \`LICENSE.TXT\` and \`README.TXT\`. Unzip it into \`C:\\LANG\` (GR-DOS's place for languages) or anywhere, and run \`TCL16\\TCL.EXE\`; it needs no other files and nothing in the environment."
+            echo "- \`tcl16-$VERSION-dos.zip\`: the DOS package, one directory, \`TCL16\`, with \`TCL.EXE\`, \`LICENSE.TXT\`, \`TCL16.LIC\` and \`README.TXT\`. Unzip it into \`C:\\LANG\` (GR-DOS's place for languages) or anywhere, and run \`TCL16\\TCL.EXE\`; it needs no other files and nothing in the environment."
             echo "- \`tcl.exe\` and \`LICENSE.TXT\`: the same \`TCL.EXE\` and its license notices, on their own."
             echo
             echo "SHA-256:"
