@@ -363,8 +363,8 @@ Build
                       model, 8086, libc16 and libkitchen16; not a release)
   make dist           build/dist: LICENSE.TXT, every notice TCL.EXE needs,
                       and tcl16-VERSION-dos.zip, the DOS package: TCL16\
-                      with TCL.EXE, LICENSE.TXT and README.TXT, and its
-                      .sha256 (scripts/dist)
+                      with TCL.EXE, LICENSE.TXT, TCL16.LIC and README.TXT,
+                      and its .sha256 (scripts/dist)
   make host           build/host/tclhost, Tiny Tcl for Linux (gcc -m32), as
                       a 32-bit-int reference for the tests
   make clean          remove build products; keep downloads and tools

@@ -7,8 +7,10 @@
 #                      libkitchen16, linked into it
 #   tcl16-VERSION-dos.zip
 #                      the DOS package: one directory, TCL16, holding
-#                      TCL.EXE, LICENSE.TXT and README.TXT (dist/README.TXT,
-#                      DOS text), to unzip into C:\LANG or anywhere
+#                      TCL.EXE, LICENSE.TXT, TCL16.LIC (Tcl16's LICENSE
+#                      alone, as gr-dos's dist16 wants a language's
+#                      repository license) and README.TXT (dist/README.TXT),
+#                      in DOS text, to unzip into C:\LANG or anywhere
 #   tcl16-VERSION-dos.zip.sha256
 #                      its SHA-256, as sha256sum writes it
 #
@@ -46,6 +48,7 @@ part() {
 pkg=$out/zip/TCL16
 cp "$exe" "$pkg/TCL.EXE"
 cp "$out/LICENSE.TXT" "$pkg/LICENSE.TXT"
+tr -d '\r' < LICENSE | sed 's/$/\r/' > "$pkg/TCL16.LIC"
 sed "s/@VERSION@/$version/g; s/\$/\r/" dist/README.TXT > "$pkg/README.TXT"
 
 zip=tcl16-$version-dos.zip
@@ -53,7 +56,7 @@ stamp=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y%m%d%H%M.%S)
 TZ=UTC touch -t "$stamp" "$pkg"/*
 chmod 644 "$pkg"/*
 (cd "$out/zip" && TZ=UTC zip -q -X -D "../$zip" \
-  TCL16/TCL.EXE TCL16/LICENSE.TXT TCL16/README.TXT)
+  TCL16/TCL.EXE TCL16/LICENSE.TXT TCL16/TCL16.LIC TCL16/README.TXT)
 rm -rf "$out/zip"
 (cd "$out" && sha256sum "$zip" > "$zip.sha256")
 ls -l "$out"

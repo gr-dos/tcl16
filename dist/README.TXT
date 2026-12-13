@@ -19,6 +19,7 @@ anywhere, on any drive. On GR-DOS it goes in C:\LANG:
 
     C:\LANG\TCL16\TCL.EXE       the interpreter
     C:\LANG\TCL16\LICENSE.TXT   its license notices
+    C:\LANG\TCL16\TCL16.LIC     Tcl16's own license
     C:\LANG\TCL16\README.TXT    this file
 
 Run it by its full name, C:\LANG\TCL16\TCL.EXE, from any directory, or
@@ -48,4 +49,5 @@ Files
     LICENSE.TXT  the notices of everything in TCL.EXE: Tcl16's and Tiny
                  Tcl's (the Tcl license), and libc16's and libkitchen16's
                  (MIT)
+    TCL16.LIC    Tcl16's own license, the Tcl license, alone
     README.TXT   this file
