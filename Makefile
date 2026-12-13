@@ -313,8 +313,31 @@ measure-tcl67: variants-tcl67
 check-vendor:
 	sh scripts/check-vendor
 
-dist: $(DEV)/TCL.EXE
+# The release files (scripts/dist): LICENSE.TXT, and the DOS package
+# tcl16-VERSION-dos.zip, its TCL16 directory to go in C:\LANG, with its
+# .sha256.
+DIST        := build/dist
+DIST_ZIP    := $(DIST)/tcl16-$(VERSION)-dos.zip
+
+dist: $(DEV)/TCL.EXE scripts/dist dist/README.TXT LICENSE VERSION
 	sh scripts/dist $(DEV)/TCL.EXE $(LIBC16_DIR) $(LIBK16_DIR)
+
+# The package checked on the host (tests/check-dist), then unzipped into
+# C:\LANG and run by its full name from C:\, with nothing on PATH or in
+# the environment (tests/run-dos -p, tests/package): under DOSBox-X, and
+# booted on GR-DOS under QEMU.
+TEST_DIST   = perl tests/check-dist $(DIST_ZIP) $(DEV)/TCL.EXE $(VERSION) \
+	      $(LIBC16_DIR) $(LIBK16_DIR)
+
+test-dist: dist
+	$(TEST_DIST)
+	WORK=build/run-package perl tests/run-dos -p $(DIST_ZIP) \
+	  $(DEV)/TCL.EXE tests/package
+
+test-dist-grdos: dist
+	$(TEST_DIST)
+	WORK=build/run-package-grdos perl tests/run-dos -b $(GRDOS_IMAGE) \
+	  -p $(DIST_ZIP) $(DEV)/TCL.EXE tests/package
 
 check-vendor-zip:
 	sh scripts/check-vendor --zip
@@ -322,7 +345,7 @@ check-vendor-zip:
 clean:
 	rm -rf $(SRC) $(SRC).tmp $(DEV) build/var build/host build/libc16-try \
 	  build/run-dos build/run-grdos build/run-msdos build/run-host build/measure \
-	  build/dist
+	  build/dist build/check-dist build/run-package build/run-package-grdos
 	rm -rf $(T67_SRC) $(T67_SRC).tmp $(T67_DEV) $(T67)/var \
 	  $(T67)/libc16-try $(T67)/run-dos $(T67)/measure $(T67)/suite \
 	  build/suite
@@ -339,7 +362,9 @@ Build
   make, make all      build/dev/TCL.EXE, the development build (large
                       model, 8086, libc16 and libkitchen16; not a release)
   make dist           build/dist: LICENSE.TXT, every notice TCL.EXE needs,
-                      and tcl16-VERSION.zip, TCL.EXE with it (scripts/dist)
+                      and tcl16-VERSION-dos.zip, the DOS package: TCL16\
+                      with TCL.EXE, LICENSE.TXT and README.TXT, and its
+                      .sha256 (scripts/dist)
   make host           build/host/tclhost, Tiny Tcl for Linux (gcc -m32), as
                       a 32-bit-int reference for the tests
   make clean          remove build products; keep downloads and tools
@@ -352,6 +377,10 @@ Tests
   make test-grdos     make test's cases and tests/grdos on GR-DOS, booted
                       from GRDOS_IMAGE under QEMU (tests/run-dos -b)
   make test-msdos     make test's cases on MS-DOS 4.00, from MSDOS_IMAGE
+  make test-dist      make dist, then check the package (tests/check-dist)
+                      and run it unzipped into C:\LANG under DOSBox-X
+                      (tests/run-dos -p, tests/package)
+  make test-dist-grdos   the same on GR-DOS, booted from GRDOS_IMAGE
   make test-host      tests/lang with build/host/tclhost (tests/run-host)
   make test-suite     Tcl 6.7's own test suite (from the M2 download) with
                       build/dev/TCL.EXE, against tests/suite/tinytcl.baseline
@@ -397,6 +426,6 @@ endef
 # The assembled sources are made by one rule; make must not delete them.
 .SECONDARY:
 
-.PHONY: all dist test test-grdos test-msdos host test-host libc16-try variants measure check-vendor \
+.PHONY: all dist test-dist test-dist-grdos test test-grdos test-msdos host test-host libc16-try variants measure check-vendor \
         check-vendor-zip clean help tcl67 test-tcl67 libc16-try-tcl67 \
         variants-tcl67 measure-tcl67 test-suite test-suite-tcl67

@@ -47,6 +47,18 @@ jobs:
       - name: Test (DOSBox-X, 8086)
         run: make test
 
+      # make test-dist: the DOS package (make dist) checked, then unzipped
+      # into C:\LANG and run by its full name (tests/run-dos -p).
+      - name: Test (DOS package, DOSBox-X, 8086)
+        run: make test-dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tcl16-dos
+          path: |
+            build/dist/tcl16-*-dos.zip
+            build/dist/tcl16-*-dos.zip.sha256
+
       - name: Test (host reference build)
         run: make test-host
 

@@ -14,7 +14,7 @@ run-dos - run Tcl test scripts with a DOS TCL.EXE under DOSBox-X
 
 =head1 SYNOPSIS
 
-  tests/run-dos [-e ERR2OUT.EXE] [-f FILE]... [-b IMAGE] TCL.EXE DIR...
+  tests/run-dos [-e ERR2OUT.EXE] [-f FILE]... [-b IMAGE] [-p ZIP] TCL.EXE DIR...
 
 =head1 DESCRIPTION
 
@@ -65,6 +65,13 @@ COM1. QEMU is stopped at the marker, or after BOOT_TIMEOUT seconds
 gives FILES=20 (BOOT_FILES): exec needs more than DOS's default 8. QEMU is not an
 8086: the 8086 is DOSBox-X's. IMAGE itself is not changed. Needs mtools.
 
+With C<-p ZIP>, the cases run an installed DOS package instead
+(F<tcl16-VERSION-dos.zip>, F<scripts/dist>): ZIP is unzipped into
+F<C:\LANG>, TCL.EXE is not copied to C:\, and each case runs
+F<C:\LANG\TCL16\TCL.EXE> by its full name, from C:\, with nothing
+added to PATH or the environment. F<TCL16\TCL.EXE> in ZIP must be the
+same bytes as TCL.EXE.
+
 Environment: DOSBOX (default dosbox-x), DOSBOX_TIMEOUT seconds per case
 (default 60), KEEP=1 to keep the work directory, WORK the work directory.
 
@@ -72,16 +79,18 @@ Adapted from gr-dos/perl16's tests/run-dos.
 
 =cut
 
-my ($err2out, $boot, @extra);
-while (@ARGV >= 2 && $ARGV[0] =~ /^-[efb]$/) {
+my ($err2out, $boot, $pkg, @extra);
+while (@ARGV >= 2 && $ARGV[0] =~ /^-[efbp]$/) {
     my ($opt, $val) = splice @ARGV, 0, 2;
     if ($opt eq '-e') { $err2out = $val }
     elsif ($opt eq '-b') { $boot = $val }
+    elsif ($opt eq '-p') { $pkg = $val }
     else { push @extra, $val }
 }
 my ($exe, @dirs) = @ARGV;
-die "usage: $0 [-e ERR2OUT.EXE] [-f FILE]... [-b IMAGE] TCL.EXE DIR...\n" unless @dirs;
+die "usage: $0 [-e ERR2OUT.EXE] [-f FILE]... [-b IMAGE] [-p ZIP] TCL.EXE DIR...\n" unless @dirs;
 die "$boot not found\n" if defined $boot && !-f $boot;
+die "$pkg not found\n" if defined $pkg && !-f $pkg;
 -f $_ or die "$_ not found\n" for @extra;
 die "$exe not found\n" unless -f $exe;
 die "$err2out not found\n" if defined $err2out && !-f $err2out;
@@ -101,7 +110,18 @@ my $timeout = $ENV{DOSBOX_TIMEOUT} // 60;
 my $work = File::Spec->rel2abs($ENV{WORK} // 'build/run-dos');
 remove_tree($work);
 make_path($work);
-copy($exe, "$work/TCL.EXE") or die "copy $exe: $!\n";
+# The command that runs TCL.EXE: TCL, in C:\, or the package's, by its
+# full name.
+my $tcl = 'TCL';
+if (defined $pkg) {
+    system('unzip', '-q', $pkg, '-d', "$work/LANG") == 0
+        or die "unzip $pkg failed\n";
+    die "$pkg: TCL16/TCL.EXE is not $exe\n"
+        unless system('cmp', '-s', $exe, "$work/LANG/TCL16/TCL.EXE") == 0;
+    $tcl = 'C:\LANG\TCL16\TCL.EXE';
+} else {
+    copy($exe, "$work/TCL.EXE") or die "copy $exe: $!\n";
+}
 copy($err2out, "$work/ERR2OUT.EXE") or die "copy $err2out: $!\n"
     if defined $err2out;
 
@@ -114,11 +134,11 @@ for my $dir (@dirs) {
         die "$t: name longer than 8 characters\n" if length $name > 8;
         die "$t: $name is used twice\n" if $seen{$name}++;
         my %case = (name => $name, file => $t, status => 0,
-                    command => "TCL $name.TCL");
+                    command => "$tcl $name.TCL");
         for (split /\n/, slurp($t)) {
             last unless /^#/;
             $case{status}  = $1 if /^#\s*status:\s*(\d+)/;
-            $case{command} = "TCL $1" if /^#\s*command:\s*(.+?)\s*$/;
+            $case{command} = "$tcl $1" if /^#\s*command:\s*(.+?)\s*$/;
             $case{todo}    = $1 if /^#\s*todo:\s*(.+?)\s*$/;
             $case{merged}  = 1 if /^#\s*stderr:\s*merged\s*$/;
             $case{skip}    = 1 if defined $boot && /^#\s*boot:\s*skip\s*$/;
@@ -209,7 +229,7 @@ if (defined $boot) {
     unlink "$base.bat", "$base.sys";
     make_disk($hd);
     my $part = "$hd\@\@" . 63 * 512;
-    system('mcopy', '-i', $part, glob("$work/*"), '::/') == 0
+    system('mcopy', '-s', '-i', $part, glob("$work/*"), '::/') == 0
         or die "mcopy to C: failed\n";
     unlink $serial;
     my $btimeout = $ENV{BOOT_TIMEOUT} // 900;
@@ -232,7 +252,7 @@ if (defined $boot) {
     $_->{timedout} = 1 for @run;
     kill 'TERM', $pid;
     waitpid $pid, 0;
-    system('mcopy', '-o', '-n', '-i', $part, '::/*', "$work/") == 0
+    system('mcopy', '-s', '-o', '-n', '-i', $part, '::/*', "$work/") == 0
         or die "mcopy from C: failed\n";
     unlink $floppy, $hd, $serial, "$base.log" unless $ENV{KEEP};
 } else {
